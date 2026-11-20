@@ -1,0 +1,12 @@
+{
+  "name": "entry-picker",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "pnpm -C frontend run dev"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

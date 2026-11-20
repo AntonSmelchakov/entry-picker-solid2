@@ -1,0 +1,7 @@
+packages:
+  - 'backend'
+  - 'frontend'
+minimumReleaseAgeExclude:
+  - solid-js
+  - '@solidjs/*'
+  - filesystem-routing
