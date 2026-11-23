@@ -1,3 +1,13 @@
 .l-tab-scroll-wrap{
     overflow-y: auto;
 }
+
+.new-entry-dialog:open{
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+}
+
+.selected{
+    background: green;
+}

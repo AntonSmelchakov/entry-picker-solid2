@@ -1,9 +1,18 @@
-import { createMemo, createSignal, createStore, For, onSettled } from "solid-js";
-import { getData } from "../../data/connector";
+import {
+    createMemo,
+    createProjection,
+    createSignal,
+    createStore,
+    For,
+    onFlush,
+    onSettled,
+} from "solid-js";
+import { addData, getData } from "../../data/connector";
 import css from "./left-tab.module.css";
 import { DataShape, QueryOptions, ResponseStatus } from "../../types/general";
 import { Show } from "solid-js";
-
+import { useContext } from "solid-js";
+import { SelectedItemsContext } from "../../contexts/SelectedItems";
 
 function onScrollFactory(handler: (e: Event) => void) {
     return (element: HTMLElement) => {
@@ -21,98 +30,183 @@ function onScrollFactory(handler: (e: Event) => void) {
     };
 }
 
+export default function LeftTab() {
+    const selectedItems = useContext(SelectedItemsContext);
+    const [filter, setFilter] = createSignal("");
 
-export default function LeftTab(){
-  const [querySettings, setQuerySettings] = createStore<QueryOptions>({
-      offset: 0,
-      amount: 20,
-  });
-  const [lEntries, setLEntries] = createStore<DataShape[]>([]);
+    const [querySettings, setQuerySettings] = createStore<QueryOptions>({
+        offset: 0,
+        amount: 20,
+        filter: filter(),
+    });
+    const [lEntries, setLEntries] = createStore<DataShape[]>([]);
 
-  let lTabContainer!: HTMLUListElement;
-  let lTabScrollMark!: HTMLDivElement;
-  const [isScrollMarkVisible, setScrollMark] = createSignal(true);
+    let lTabContainer!: HTMLUListElement;
+    let lTabScrollMark!: HTMLDivElement;
+    const [isScrollMarkVisible, setScrollMark] = createSignal(true);
 
-  let dataLoading = false;
+    let dataLoading = false;
 
-  const [noElementsLeft, setNoElementsLeft] = createSignal(false);
+    const [noElementsLeft, setNoElementsLeft] = createSignal(false);
 
-  async function getNewPageOfData() {
-      setQuerySettings((draft) => {
-          draft.offset += draft.amount;
-      });
-      const newEntries = await getData(querySettings);
-      if (newEntries.message === ResponseStatus.ERROR) return;
-      const entries = newEntries.entries;
-      if (!entries) return;
-      setLEntries((draft) => {
-          draft.push(...entries);
-      });
-      if (entries.length === 0) setNoElementsLeft(true);
-  }
+    async function getNewPageOfData() {
+        if (querySettings.filter) setQuerySettings((draft) => {
+            draft.offset = 0;
+        });
+        const newEntries = await getData(querySettings);
 
-  async function lTabScrollHandler(event: Event | KeyboardEvent) {
-      if (!isScrollMarkVisible() || dataLoading) return;
-      if (
-          event.type === "keydown" &&
-          event instanceof KeyboardEvent &&
-          event.key !== "ArrowDown"
-      )
-          return;
-      dataLoading = true;
-      await getNewPageOfData();
-      dataLoading = false;
-  }
+        if (newEntries.message === ResponseStatus.ERROR) return;
+        const entries = newEntries.entries;
+        if (!entries) return;
 
-  onSettled(() => {
-      const lTabScrollObserver = new IntersectionObserver(
-          ([mark]) => {
-              setScrollMark(mark.isIntersecting);
-              console.log(mark, "observed");
-          },
-          { threshold: 0.1, root: lTabContainer },
-      );
+        setQuerySettings((draft) => {
+            draft.offset += draft.amount;
+        });
+        const addedIds = new Set(addedItems.map((item) => item.id));
+        const filteredEntries = entries.filter(
+            (item) => !addedIds.has(item.id),
+        );
+        setLEntries((draft) => {
+            draft.push(...filteredEntries);
+        });
+        if (filteredEntries.length === 0) setNoElementsLeft(true);
+    }
 
-      lTabScrollObserver.observe(lTabScrollMark);
-      getNewPageOfData();
-      return () => lTabScrollObserver.disconnect();
-  });
+    async function lTabScrollHandler(event: Event | KeyboardEvent) {
+        if (!isScrollMarkVisible() || dataLoading) return;
+        if (
+            event.type === "keydown" &&
+            event instanceof KeyboardEvent &&
+            event.key !== "ArrowDown"
+        )
+            return;
+        dataLoading = true;
+        await getNewPageOfData();
+        dataLoading = false;
+    }
 
+    async function handleEntryPress(entry: DataShape) {
+        if (!selectedItems.items.some((item) => item.id === entry.id))
+            selectedItems.setItems((draft) => {
+                draft.push(entry);
+            });
+        else
+            selectedItems.setItems((draft) => {
+                return draft.filter((item) => item.id !== entry.id);
+            });
+    }
 
-  const [filter, setFilter] = createSignal('');
-  const visibleEntires = createMemo(()=>{
-    const filteredList = filter() !== '' ? lEntries.filter(entry=>entry.id.includes(filter())) : lEntries;
-    return filteredList
-  })
+    onSettled(() => {
+        const lTabScrollObserver = new IntersectionObserver(
+            ([mark]) => {
+                setScrollMark(mark.isIntersecting);
+            },
+            { threshold: 0.1, root: lTabContainer },
+        );
 
-  return(
-    <div>
-      <div>
-          <h2>Entries list</h2>
-        <input type="text" placeholder="фильтр по id" onInput={(element)=>setFilter(element.target.value)}/>
-        <button>Добавить новую запись</button>
-      </div>
-      <ul
-          tabindex="0"
-          autofocus
-          class={css["l-tab-scroll-wrap"]}
-          ref={[
-              (el) => (lTabContainer = el),
-              onScrollFactory(lTabScrollHandler),
-          ]}
-      >
-          <For each={visibleEntires()}>{(entry) => <li>{entry.id}</li>}</For>
-          <div ref={lTabScrollMark}>
-              <Show
-                  when={noElementsLeft()}
-                  fallback={
-                    <>
-                     Прокручивай что бы загрузить ещё!
-                    </>
-                  }
-              >Похоже Записи закончились :(
-              </Show>
-          </div>
-      </ul>
-  </div>)
+        lTabScrollObserver.observe(lTabScrollMark);
+        // getNewPageOfData();
+        return () => lTabScrollObserver.disconnect();
+    });
+//
+//     const visibleEntires = createMemo(() => {
+//         const filteredList =
+//             filter() !== "" ?
+//                 lEntries.filter((entry) => entry.id.includes(filter()))
+//             :   lEntries;
+//         return filteredList;
+//     });
+
+    const [errorText, setErrorText] = createSignal("");
+    const [addedItems, setAddedItems] = createStore<DataShape[]>([]);
+    const [newEntryId, setNewEntryId] = createSignal("");
+    const addNewEntry = async () => {
+        if (!newEntryId()) return;
+        const response = await addData({ id: newEntryId() });
+        if (response.status === ResponseStatus.ERROR) {
+            setErrorText(response.message);
+            return;
+        }
+        const entries = response.entries;
+        if (!entries) {
+            setErrorText("В ответе отсутствуют записи");
+            return;
+        }
+        setAddedItems((draft) => {
+            draft.push(...entries);
+        });
+        setLEntries((draft) => {
+            draft.push(...entries);
+        });
+    };
+
+    const highligntedEntries = createProjection<Record<string, boolean>>(
+        (draft) => {
+            for (const key of Object.keys(draft)) delete draft[key];
+            for (const item of selectedItems.items) draft[item.id] = true;
+        },
+        {},
+    );
+
+    return (
+        <div>
+            <div>
+                <h2>Entries list</h2>
+                <input
+                    type="text"
+                    placeholder="фильтр по id"
+                    onInput={(element) => setFilter(element.target.value)}
+                />
+                <button command="show-modal" commandfor="new-entry">
+                    Добавить новую запись
+                </button>
+                <dialog id="new-entry" class={css["new-entry-dialog"]}>
+                    <input
+                        type="text"
+                        placeholder="введите произвольное id нового элемента"
+                        onInput={(element) =>
+                            setNewEntryId(element.target.value)
+                        }
+                    />
+                    <Show when={errorText()}>{errorText()}</Show>
+                    <button onClick={() => addNewEntry()}>
+                        Добавить запись
+                    </button>
+                    <button command="close" commandfor="new-entry">
+                        Закрыть
+                    </button>
+                </dialog>
+            </div>
+            <ul
+                tabindex="0"
+                autofocus
+                class={css["l-tab-scroll-wrap"]}
+                ref={[
+                    (el) => (lTabContainer = el),
+                    onScrollFactory(lTabScrollHandler),
+                ]}
+            >
+                <For each={lEntries}>
+                    {(entry) => (
+                        <li
+                            class={{
+                                [css["selected"]]: highligntedEntries[entry.id],
+                            }}
+                            onClick={() => handleEntryPress(entry)}
+                        >
+                            {entry.id}
+                        </li>
+                    )}
+                </For>
+                <div ref={lTabScrollMark}>
+                    <Show
+                        when={noElementsLeft()}
+                        fallback={<>Прокручивай что бы загрузить ещё!</>}
+                    >
+                        Похоже Записи закончились :(
+                    </Show>
+                </div>
+            </ul>
+        </div>
+    );
 }

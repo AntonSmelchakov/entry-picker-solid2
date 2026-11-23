@@ -1,6 +1,7 @@
 export interface QueryOptions {
     amount: number;
     offset: number;
+    filter: string;
 }
 
 export interface DataShape {
