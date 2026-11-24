@@ -9,6 +9,7 @@ import { onSettled } from "solid-js";
 import { untrack } from "solid-js";
 import LeftTab from "../components/left-tab/left-tab";
 import { SelectedItemsContext, SelectedItemsProvider } from "../contexts/SelectedItems";
+import RightTab from "../components/right-tab/right-tab";
 
 export default function Home() {
     const selectedItems = useContext(SelectedItemsContext);
@@ -16,16 +17,7 @@ export default function Home() {
     return (
         <div class={css["main-wrap"]}>
             <LeftTab/>
-            <div>
-                <div>
-                    <h2>Picked entries</h2>
-                </div>
-                <ul>
-                  <For each={selectedItems.items}>
-                    {(item)=> <li>{item.id}</li>}
-                  </For>
-                </ul>
-            </div>
+            <RightTab/>
         </div>
     );
 }

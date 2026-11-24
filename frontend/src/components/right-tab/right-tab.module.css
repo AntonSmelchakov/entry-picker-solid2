@@ -1,0 +1,14 @@
+.r-tab-scroll-wrap{
+    overflow-y: auto;
+}
+
+.item{
+    border: 1px solid black;
+    height: 5%;
+}
+
+.dragged-item{
+    position: absolute;
+    inset: 0 0 auto auto;
+    z-index: 10;
+}

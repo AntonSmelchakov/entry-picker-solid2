@@ -22,7 +22,9 @@ for (let i = 0; i < 10000; i++) {
     });
 }
 
-export async function getData(options: QueryOptions): Promise<BackendResponse> {
+export async function getData(
+    options: QueryOptions & { filter: string },
+): Promise<BackendResponse> {
     const amount = options.amount || 20;
     const offset = options.offset || 0;
     const newEntries = data

@@ -1,11 +1,15 @@
 export interface QueryOptions {
     amount: number;
     offset: number;
-    filter: string;
 }
 
 export interface DataShape {
     id: string;
+}
+
+export interface SelectedDataShape {
+    entryId: string;
+    order: number;
 }
 
 export enum ResponseStatus {

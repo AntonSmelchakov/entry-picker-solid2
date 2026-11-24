@@ -13,6 +13,7 @@ import { DataShape, QueryOptions, ResponseStatus } from "../../types/general";
 import { Show } from "solid-js";
 import { useContext } from "solid-js";
 import { SelectedItemsContext } from "../../contexts/SelectedItems";
+import { untrack } from "solid-js";
 
 function onScrollFactory(handler: (e: Event) => void) {
     return (element: HTMLElement) => {
@@ -32,14 +33,22 @@ function onScrollFactory(handler: (e: Event) => void) {
 
 export default function LeftTab() {
     const selectedItems = useContext(SelectedItemsContext);
-    const [filter, setFilter] = createSignal("");
 
+    const [filter, setFilter] = createSignal("");
     const [querySettings, setQuerySettings] = createStore<QueryOptions>({
         offset: 0,
         amount: 20,
-        filter: filter(),
     });
-    const [lEntries, setLEntries] = createStore<DataShape[]>([]);
+
+    const [lEntries, setLEntries] = createStore<DataShape[]>(async ()=>{
+      const response = await getData({
+        offset: 0,
+        amount:querySettings.amount,
+        filter: filter(),
+      });
+
+      return response.entries;
+    },[]);
 
     let lTabContainer!: HTMLUListElement;
     let lTabScrollMark!: HTMLDivElement;
@@ -50,18 +59,18 @@ export default function LeftTab() {
     const [noElementsLeft, setNoElementsLeft] = createSignal(false);
 
     async function getNewPageOfData() {
-        if (querySettings.filter) setQuerySettings((draft) => {
-            draft.offset = 0;
+        setQuerySettings((draft) => {
+            draft.offset += draft.amount;
         });
-        const newEntries = await getData(querySettings);
-
+        const newEntries = await getData({
+          offset: querySettings.offset + querySettings.amount,
+          amount: querySettings.amount,
+          filter: filter(),
+        });
         if (newEntries.message === ResponseStatus.ERROR) return;
         const entries = newEntries.entries;
         if (!entries) return;
 
-        setQuerySettings((draft) => {
-            draft.offset += draft.amount;
-        });
         const addedIds = new Set(addedItems.map((item) => item.id));
         const filteredEntries = entries.filter(
             (item) => !addedIds.has(item.id),
@@ -86,14 +95,18 @@ export default function LeftTab() {
     }
 
     async function handleEntryPress(entry: DataShape) {
-        if (!selectedItems.items.some((item) => item.id === entry.id))
-            selectedItems.setItems((draft) => {
-                draft.push(entry);
-            });
+        if (!selectedItems.items.some((item) => item.entryId === entry.id))
+            selectedItems.add(entry);
         else
-            selectedItems.setItems((draft) => {
-                return draft.filter((item) => item.id !== entry.id);
-            });
+          selectedItems.remove(entry);
+    }
+
+    async function handleFilter(filterVal: string){
+      setFilter(filterVal);
+      setQuerySettings(draft => {
+          draft.offset = 0;
+        });
+      setNoElementsLeft(false);
     }
 
     onSettled(() => {
@@ -143,7 +156,7 @@ export default function LeftTab() {
     const highligntedEntries = createProjection<Record<string, boolean>>(
         (draft) => {
             for (const key of Object.keys(draft)) delete draft[key];
-            for (const item of selectedItems.items) draft[item.id] = true;
+            for (const item of selectedItems.items) draft[item.entryId] = true;
         },
         {},
     );
@@ -155,7 +168,7 @@ export default function LeftTab() {
                 <input
                     type="text"
                     placeholder="фильтр по id"
-                    onInput={(element) => setFilter(element.target.value)}
+                    onInput={(element) => handleFilter(element.target.value)}
                 />
                 <button command="show-modal" commandfor="new-entry">
                     Добавить новую запись
