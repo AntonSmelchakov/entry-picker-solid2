@@ -38,6 +38,7 @@
     "@solidjs/router": "^2.0.0",
     "@solidjs/web": "^2.0.0",
     "solid-js": "^2.0.0",
-    "normalize.css": "^8.0.1"
+    "normalize.css": "^8.0.1",
+    "@entry-picker/shared": "workspace:*"
   }
 }

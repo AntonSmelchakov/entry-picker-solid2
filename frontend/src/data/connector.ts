@@ -1,5 +1,5 @@
-import type { QueryOptions, DataShape } from "../types/general";
-import { ResponseStatus } from "../types/general";
+import type { QueryOptions, DataShape } from "@entry-picker/shared";
+import { ResponseStatus } from "@entry-picker/shared";
 
 enum ResponseMessage {
     GET_DATA_OK = "Записи успешно получены",

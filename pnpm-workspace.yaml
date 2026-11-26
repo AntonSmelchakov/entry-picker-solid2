@@ -1,6 +1,7 @@
 packages:
   - 'backend'
   - 'frontend'
+  - 'shared'
 minimumReleaseAgeExclude:
   - solid-js
   - '@solidjs/*'

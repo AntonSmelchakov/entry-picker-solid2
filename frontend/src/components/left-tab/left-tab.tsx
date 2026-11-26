@@ -9,7 +9,8 @@ import {
 } from "solid-js";
 import { addData, getData } from "../../data/connector";
 import css from "./left-tab.module.css";
-import { DataShape, QueryOptions, ResponseStatus } from "../../types/general";
+import type { DataShape, QueryOptions} from "@entry-picker/shared";
+import {ResponseStatus } from "@entry-picker/shared";
 import { Show } from "solid-js";
 import { useContext } from "solid-js";
 import { SelectedItemsContext } from "../../contexts/SelectedItems";

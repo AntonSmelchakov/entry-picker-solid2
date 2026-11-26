@@ -1,8 +1,9 @@
-import { For, useContext } from "solid-js";
+import { createProjection, For, useContext } from "solid-js";
 import { SelectedItemsContext } from "../../contexts/SelectedItems";
 import css from "./right-tab.module.css";
 import { createSignal } from "solid-js";
-import { SelectedDataShape } from "../../types/general";
+import { SelectedDataShape } from "@entry-picker/shared";
+import { createStore } from "solid-js";
 
 let movementHandler: (event: Event) => void;
 
@@ -23,6 +24,11 @@ export default function RightTab() {
     const selectedItems = useContext(SelectedItemsContext);
     const [pickedItem, setPickedItem] = createSignal<SelectedDataShape>();
     let pointerDown = false;
+    let placeholderItem!: HTMLLIElement;
+
+    const [hoverdOver, setHoverdOver] = createStore<
+        Record<string, "top" | "bottom">
+    >({});
 
     async function handlePointerDown(
         event: PointerEvent,
@@ -30,15 +36,17 @@ export default function RightTab() {
     ) {
         pointerDown = true;
         setTimeout(() => {
-            console.log(pointerDown);
+            console.log(event);
             if (!pointerDown) return;
             const element = event.target;
             if (!(element instanceof HTMLElement)) return;
+            element.classList.add(css["dragged"]);
+            const rect = element.getBoundingClientRect();
             element.setPointerCapture(1);
             const startX = event.clientX;
             const startY = event.clientY;
-            // element.classList.toggle(css['dragged-item']);
-            // document.body.append(element);
+            element.style.top = `${event.layerY}px`;
+            element.style.left = `${event.layerX}px`;
             event.target?.addEventListener(
                 "pointermove",
                 pointerMove(startX, startY),
@@ -48,6 +56,7 @@ export default function RightTab() {
     }
 
     async function handlePointerUp(event: Event) {
+        if(!pointerDown) return;
         pointerDown = false;
         setPickedItem(undefined);
         const element = event.target;
@@ -56,32 +65,49 @@ export default function RightTab() {
             element.releasePointerCapture(1);
         }
         element.style.transform = "";
-        element.style.marginTop = "";
-        element.style.marginBottom = "";
-        element.style.pointerEvents = "";
+        element.style.top = "auto";
+        element.style.left = "auto";
+        element.classList.remove(css["dragged"]);
         element.removeEventListener("pointermove", movementHandler);
+        const replacedItem = selectedItems.items.find(item => item.entryId === Object.keys(hoverdOver)[0])
+        if (replacedItem) {
+          const newOrder = hoverdOver[replacedItem.entryId] === 'top' ? replacedItem.order-1 : replacedItem.order+1
+          console.log(replacedItem.order,replacedItem.entryId,hoverdOver[replacedItem.entryId],element.id,newOrder)
+          selectedItems.changeOrder(element.id,newOrder);
+        }
+        setHoverdOver((draft) => {
+            for (const key of Object.keys(draft)) delete draft[key];
+        });
     }
 
-    async function handlePointerMove(event: PointerEvent) {
+    async function handlePointerMove(
+        event: PointerEvent,
+    ) {
         if (!pickedItem()) return;
-        const element = event.currentTarget;
-        if (!(element instanceof HTMLElement)) return;
-        element.style.pointerEvents = "none";
+        requestAnimationFrame(()=>{
+
         const target = document
             .elementFromPoint(event.clientX, event.clientY)
-            ?.closest<HTMLLIElement>("li");
+            ?.closest<HTMLLIElement>("li:not(.dragged)");
         if (!target) return;
-        console.log(target);
         const rect = target.getBoundingClientRect();
         const y = event.clientY;
         const inside = y < rect.bottom && y > rect.top;
         const lowerHalf = y > rect.bottom - rect.height / 2;
-        const height = target.scrollHeight;
-        console.log(height);
-        if (inside && lowerHalf) target.style.margin = `0 0 ${height}px 0`;
+        // const height = element.scrollHeight;
+        if (inside && lowerHalf)
+            setHoverdOver((draft) => {
+                for (const key of Object.keys(draft)) delete draft[key];
+                draft[target.id] = "bottom";
+            });
+        // target.style.margin =  `0 0 ${height}px 0`;
         else if (inside && !lowerHalf)
-            target.style.margin = `${height}px 0 0 0`;
-        else target.style.margin = `0 0 0 0`;
+            setHoverdOver((draft) => {
+                for (const key of Object.keys(draft)) delete draft[key];
+                draft[target.id] = "top";
+            });
+        // target.style.margin =  `${height}px 0 0 0`;
+          })
     }
 
     return (
@@ -101,7 +127,14 @@ export default function RightTab() {
                             onPointerUp={handlePointerUp}
                             onPointerCancel={handlePointerUp}
                             onPointerLeave={handlePointerUp}
-                            class={css["item"]}
+                            class={[
+                                css["item"],
+                                {
+                                    [css["top"]]: hoverdOver[item.entryId] === "top",
+                                    [css["bottom"]]:
+                                        hoverdOver[item.entryId] === "bottom",
+                                },
+                            ]}
                             style={{ order: item.order }}
                         >
                             {item.entryId}

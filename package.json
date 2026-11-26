@@ -4,9 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "pnpm -C frontend run dev"
+    "dev": "concurrently \"pnpm shared\" \"pnpm frontend\" \"pnpm backend\"",
+    "frontend": "pnpm -C frontend run dev",
+    "backend": "pnpm -C backend node --watch app.ts",
+    "shared": "pnpm -C shared run dev"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "concurrently": "^10.0.7"
+  }
 }

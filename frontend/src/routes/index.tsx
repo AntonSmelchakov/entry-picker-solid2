@@ -4,7 +4,7 @@ import logo from "../logo.svg";
 import css from "./index.module.css";
 import { For, Show, createContext, createMemo, createSignal, createStore, useContext } from "solid-js";
 import { getData } from "../data/connector";
-import { DataShape, QueryOptions } from "../types/general";
+import { DataShape, QueryOptions } from "@entry-picker/shared";
 import { onSettled } from "solid-js";
 import { untrack } from "solid-js";
 import LeftTab from "../components/left-tab/left-tab";
