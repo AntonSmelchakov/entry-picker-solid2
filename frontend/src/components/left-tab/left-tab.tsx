@@ -7,7 +7,7 @@ import {
     onFlush,
     onSettled,
 } from "solid-js";
-import { addData, getData } from "../../data/connector";
+import connector from "../../data/connector";
 import css from "./left-tab.module.css";
 import type { DataShape, QueryOptions} from "@entry-picker/shared";
 import {ResponseStatus } from "@entry-picker/shared";
@@ -42,7 +42,7 @@ export default function LeftTab() {
     });
 
     const [lEntries, setLEntries] = createStore<DataShape[]>(async ()=>{
-      const response = await getData({
+      const response = await connector.getData({
         offset: 0,
         amount:querySettings.amount,
         filter: filter(),
@@ -63,7 +63,7 @@ export default function LeftTab() {
         setQuerySettings((draft) => {
             draft.offset += draft.amount;
         });
-        const newEntries = await getData({
+        const newEntries = await connector.getData({
           offset: querySettings.offset + querySettings.amount,
           amount: querySettings.amount,
           filter: filter(),
@@ -99,7 +99,7 @@ export default function LeftTab() {
         if (!selectedItems.items.some((item) => item.entryId === entry.id))
             selectedItems.add(entry);
         else
-          selectedItems.remove(entry);
+          selectedItems.remove(entry.id);
     }
 
     async function handleFilter(filterVal: string){
@@ -119,24 +119,16 @@ export default function LeftTab() {
         );
 
         lTabScrollObserver.observe(lTabScrollMark);
-        // getNewPageOfData();
         return () => lTabScrollObserver.disconnect();
     });
-//
-//     const visibleEntires = createMemo(() => {
-//         const filteredList =
-//             filter() !== "" ?
-//                 lEntries.filter((entry) => entry.id.includes(filter()))
-//             :   lEntries;
-//         return filteredList;
-//     });
+
 
     const [errorText, setErrorText] = createSignal("");
     const [addedItems, setAddedItems] = createStore<DataShape[]>([]);
     const [newEntryId, setNewEntryId] = createSignal("");
     const addNewEntry = async () => {
         if (!newEntryId()) return;
-        const response = await addData({ id: newEntryId() });
+        const response = await connector.addData({ id: newEntryId() });
         if (response.status === ResponseStatus.ERROR) {
             setErrorText(response.message);
             return;

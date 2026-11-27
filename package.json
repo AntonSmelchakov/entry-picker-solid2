@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "concurrently \"pnpm shared\" \"pnpm frontend\" \"pnpm backend\"",
     "frontend": "pnpm -C frontend run dev",
-    "backend": "pnpm -C backend node --watch app.ts",
+    "backend": "pnpm -C backend run dev",
     "shared": "pnpm -C shared run dev"
   },
   "keywords": [],

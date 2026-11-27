@@ -2,6 +2,8 @@ packages:
   - 'backend'
   - 'frontend'
   - 'shared'
+allowBuilds:
+  esbuild: false
 minimumReleaseAgeExclude:
   - solid-js
   - '@solidjs/*'

@@ -6,6 +6,7 @@ import { SelectedDataShape } from "@entry-picker/shared";
 import { createStore } from "solid-js";
 
 let movementHandler: (event: Event) => void;
+let moveFrame: number | undefined
 
 function pointerMove(startX: number, startY: number) {
     movementHandler = (event: Event) => {
@@ -58,6 +59,10 @@ export default function RightTab() {
     async function handlePointerUp(event: Event) {
         if(!pointerDown) return;
         pointerDown = false;
+        if (moveFrame !== undefined) {
+          cancelAnimationFrame(moveFrame);
+          moveFrame = undefined;
+        }
         setPickedItem(undefined);
         const element = event.target;
         if (!(element instanceof HTMLElement)) return;
@@ -73,7 +78,7 @@ export default function RightTab() {
         if (replacedItem) {
           const newOrder = hoverdOver[replacedItem.entryId] === 'top' ? replacedItem.order-1 : replacedItem.order+1
           console.log(replacedItem.order,replacedItem.entryId,hoverdOver[replacedItem.entryId],element.id,newOrder)
-          selectedItems.changeOrder(element.id,newOrder);
+          selectedItems.changeOrder({entryId: element.id,order: newOrder});
         }
         setHoverdOver((draft) => {
             for (const key of Object.keys(draft)) delete draft[key];
@@ -83,8 +88,11 @@ export default function RightTab() {
     async function handlePointerMove(
         event: PointerEvent,
     ) {
-        if (!pickedItem()) return;
-        requestAnimationFrame(()=>{
+        if (!pointerDown || !pickedItem()) return;
+        if (moveFrame !== undefined) {
+            cancelAnimationFrame(moveFrame);
+          }
+        moveFrame = requestAnimationFrame(()=>{
 
         const target = document
             .elementFromPoint(event.clientX, event.clientY)
