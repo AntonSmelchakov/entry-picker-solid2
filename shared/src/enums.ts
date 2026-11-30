@@ -23,3 +23,8 @@ export enum EndPoints {
     SELECTED_REMOVE = "/selected/remove",
     SELECTED_CHANGE = "/selected/change",
 }
+
+export enum ChangeOrderPositions {
+    BELOW = "below",
+    ABOVE = "above",
+}

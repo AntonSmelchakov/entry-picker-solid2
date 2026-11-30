@@ -96,7 +96,7 @@ export default function LeftTab() {
     }
 
     async function handleEntryPress(entry: DataShape) {
-        if (!selectedItems.items.some((item) => item.entryId === entry.id))
+        if (!selectedItems.items[entry.id])
             selectedItems.add(entry);
         else
           selectedItems.remove(entry.id);
@@ -149,7 +149,7 @@ export default function LeftTab() {
     const highligntedEntries = createProjection<Record<string, boolean>>(
         (draft) => {
             for (const key of Object.keys(draft)) delete draft[key];
-            for (const item of selectedItems.items) draft[item.entryId] = true;
+            for (const item of Object.keys(selectedItems.items)) draft[item] = true;
         },
         {},
     );

@@ -6,6 +6,7 @@ import {
     ParentProps,
 } from "solid-js";
 import {
+    ChangeOrderPayload,
     ResponseStatus,
     type DataShape,
     type QueryOptions,
@@ -21,32 +22,26 @@ function selectedItems() {
         offset: 0,
         amount: 20,
     });
-    const [items, setItems] = createStore<SelectedDataShape[]>(async () => {
+    const [items, setItems] = createStore<Record<string,SelectedDataShape>>(async () => {
         const response = await connector.getSelectedData({
             offset: 0,
             amount: querySettings.amount,
             filter: filter(),
         });
-
-        return response.entries;
-    }, []);
+        const items: Record<string,SelectedDataShape> = {};
+        for (const item of response.entries) items[item.entryId] = item;
+        return items;
+    }, {});
 
     const add = action(async function* (entry: DataShape) {
-        let order = 0;
-        for (const item of items) {
-            if (item.order > order) {
-                order = item.order;
-            }
-        }
-        const newSelectedObject: SelectedDataShape = {
-            entryId: entry.id,
-            order: ++order,
-        };
-        const attempt = await connector.addSelectedData(newSelectedObject);
+        const attempt = await connector.addSelectedData(entry);
         yield;
         if (attempt.status === ResponseStatus.SUCCES)
             setItems((draft) => {
-                draft.push(...attempt.entries);
+              for (const entry of attempt.entries){
+
+                draft[entry.entryId] = entry;
+              }
             });
     });
 
@@ -55,17 +50,18 @@ function selectedItems() {
         yield;
         if (attempt.status === ResponseStatus.SUCCES)
             setItems((draft) => {
-                return draft.filter((item) => item.entryId !== id);
+                delete draft[id];
             });
     });
 
-    const changeOrder = action(async function* (changedEntry: SelectedDataShape){
+    const changeOrder = action(async function* (changedEntry: ChangeOrderPayload){
       const attempt = await connector.changeSelectedData(changedEntry);
+      console.log(attempt);
       yield;
       if (attempt.status === ResponseStatus.SUCCES)
         setItems((draft) => {
-            const index = draft.findIndex((item) => item.entryId === changedEntry.entryId);
-            draft[index].order = changedEntry.order;
+            for( const item of attempt.entries)
+            draft[item.entryId].order = item.order;
         });
     })
 

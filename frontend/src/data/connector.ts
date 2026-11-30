@@ -4,6 +4,7 @@ import type {
     BackendResponse,
     SelectedDataShape,
     BackendSelectedResponse,
+    ChangeOrderPayload,
 } from "@entry-picker/shared";
 import {
     BackendResponseSchema,
@@ -88,7 +89,7 @@ export default class connector {
     }
 
     public static async addSelectedData(
-        newData: SelectedDataShape,
+        newData: DataShape,
     ): Promise<BackendSelectedResponse> {
         return await this.fetchRequest(
             EndPoints.SELECTED_ADD,
@@ -110,7 +111,7 @@ export default class connector {
     }
 
     public static async changeSelectedData(
-        changedEntry: SelectedDataShape,
+        changedEntry: ChangeOrderPayload,
     ): Promise<BackendSelectedResponse> {
         return await this.fetchRequest(
             EndPoints.SELECTED_CHANGE,

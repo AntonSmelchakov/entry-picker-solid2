@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { ResponseStatus } from "./enums.js";
+import { ChangeOrderPositions, ResponseStatus } from "./enums.js";
 
 const DataShapeSchema = z.object({
     id: z.string(),
@@ -31,3 +31,11 @@ export const BackendSelectedResponseSchema = z.object({
 export type BackendSelectedResponse = z.infer<
     typeof BackendSelectedResponseSchema
 >;
+
+export const ChangeOrderPayloadShema = z.object({
+    entryId: z.string(),
+    targetOrder: z.number(),
+    position: z.enum(ChangeOrderPositions),
+});
+
+export type ChangeOrderPayload = z.infer<typeof ChangeOrderPayloadShema>;

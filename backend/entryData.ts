@@ -1,6 +1,8 @@
 import {
+    ChangeOrderPositions,
     ResponseMessage,
     ResponseStatus,
+    type ChangeOrderPayload,
     type DataShape,
     type SelectedDataShape,
 } from "@entry-picker/shared";
@@ -8,6 +10,7 @@ import {
 export default class EntryData {
     private data: Map<string, DataShape>;
     private selectedData: Map<string, SelectedDataShape>;
+    private highestOrder: number = 0;
 
     constructor() {
         this.data = new Map();
@@ -65,21 +68,26 @@ export default class EntryData {
         };
     }
 
-    public async addSelectedData(newData: SelectedDataShape) {
-        if (this.selectedData.has(newData.entryId))
+    public async addSelectedData(newData: DataShape) {
+        if (this.selectedData.has(newData.id))
             throw new Error(ResponseMessage.ADD_DATA_ERROR_SAME_ID);
-        this.selectedData.set(newData.entryId, newData);
+        const newSelectedData = {
+            entryId: newData.id,
+            order: ++this.highestOrder,
+        };
+        this.selectedData.set(newData.id, newSelectedData);
         return {
             status: ResponseStatus.SUCCES,
             message: ResponseMessage.ADD_DATA_OK,
-            entries: [newData],
+            entries: [newSelectedData],
         };
     }
 
     public async removeSelectedData(id: string) {
-        if (!this.selectedData.has(id))
-            throw new Error(ResponseMessage.ADD_NO_SUCH_SELECTED);
+        const entry = this.selectedData.get(id);
+        if (!entry) throw new Error(ResponseMessage.ADD_NO_SUCH_SELECTED);
         this.selectedData.delete(id);
+        if (entry.order === this.highestOrder) --this.highestOrder;
         return {
             status: ResponseStatus.SUCCES,
             message: ResponseMessage.GENERAL_OK,
@@ -87,14 +95,40 @@ export default class EntryData {
         };
     }
 
-    public async changeSelectedData(newData: SelectedDataShape) {
+    public async changeSelectedData(newData: ChangeOrderPayload) {
         const entry = this.selectedData.get(newData.entryId);
         if (!entry) throw new Error(ResponseMessage.ADD_NO_SUCH_SELECTED);
-        entry.order = newData.order;
+        const target = newData.targetOrder;
+        const down = newData.targetOrder > entry.order;
+        const above = newData.position === ChangeOrderPositions.ABOVE;
+        const from = entry.order;
+        let to = target;
+        if (!above) to += 1;
+        if (down) to -= 1;
+        let newOrdersArr: SelectedDataShape[] = [];
+        for (const item of this.selectedData) {
+            const order = item[1].order;
+            let newOrder: number | undefined;
+            if (down && from < order && order <= to) newOrder = order - 1;
+            if (!down && to <= order && order < from) newOrder = order + 1;
+            if (newOrder) {
+                const newItem: SelectedDataShape = {
+                    entryId: item[1].entryId,
+                    order: newOrder,
+                };
+                newOrdersArr.push(newItem);
+            }
+        }
+        newOrdersArr.push({ entryId: newData.entryId, order: to });
+        for (const item of newOrdersArr) {
+            const entry = this.selectedData.get(item.entryId);
+            if (!entry) throw new Error(ResponseMessage.ADD_NO_SUCH_SELECTED);
+            entry.order = item.order;
+        }
         return {
             status: ResponseStatus.SUCCES,
             message: ResponseMessage.GENERAL_OK,
-            entries: [entry],
+            entries: newOrdersArr,
         };
     }
 }

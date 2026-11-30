@@ -1,8 +1,8 @@
-import { createProjection, For, useContext } from "solid-js";
+import { createMemo, createProjection, For, useContext } from "solid-js";
 import { SelectedItemsContext } from "../../contexts/SelectedItems";
 import css from "./right-tab.module.css";
 import { createSignal } from "solid-js";
-import { SelectedDataShape } from "@entry-picker/shared";
+import { ChangeOrderPositions, SelectedDataShape } from "@entry-picker/shared";
 import { createStore } from "solid-js";
 
 let movementHandler: (event: Event) => void;
@@ -28,7 +28,7 @@ export default function RightTab() {
     let placeholderItem!: HTMLLIElement;
 
     const [hoverdOver, setHoverdOver] = createStore<
-        Record<string, "top" | "bottom">
+        Record<string, ChangeOrderPositions>
     >({});
 
     async function handlePointerDown(
@@ -56,7 +56,7 @@ export default function RightTab() {
         }, 500);
     }
 
-    async function handlePointerUp(event: Event) {
+    async function handlePointerUp(event: Event, entry:SelectedDataShape) {
         if(!pointerDown) return;
         pointerDown = false;
         if (moveFrame !== undefined) {
@@ -74,11 +74,10 @@ export default function RightTab() {
         element.style.left = "auto";
         element.classList.remove(css["dragged"]);
         element.removeEventListener("pointermove", movementHandler);
-        const replacedItem = selectedItems.items.find(item => item.entryId === Object.keys(hoverdOver)[0])
+        const replacedItem = selectedItems.items[Object.keys(hoverdOver)[0]];
         if (replacedItem) {
-          const newOrder = hoverdOver[replacedItem.entryId] === 'top' ? replacedItem.order-1 : replacedItem.order+1
-          console.log(replacedItem.order,replacedItem.entryId,hoverdOver[replacedItem.entryId],element.id,newOrder)
-          selectedItems.changeOrder({entryId: element.id,order: newOrder});
+          const newOrder = hoverdOver[replacedItem.entryId] === 'above'
+          selectedItems.changeOrder({entryId: element.id, targetOrder: replacedItem.order, position: hoverdOver[replacedItem.entryId]});
         }
         setHoverdOver((draft) => {
             for (const key of Object.keys(draft)) delete draft[key];
@@ -106,17 +105,19 @@ export default function RightTab() {
         if (inside && lowerHalf)
             setHoverdOver((draft) => {
                 for (const key of Object.keys(draft)) delete draft[key];
-                draft[target.id] = "bottom";
+                draft[target.id] = ChangeOrderPositions.BELOW;
             });
         // target.style.margin =  `0 0 ${height}px 0`;
         else if (inside && !lowerHalf)
             setHoverdOver((draft) => {
                 for (const key of Object.keys(draft)) delete draft[key];
-                draft[target.id] = "top";
+                draft[target.id] = ChangeOrderPositions.ABOVE;
             });
         // target.style.margin =  `${height}px 0 0 0`;
           })
     }
+
+    const selected = createMemo(() => Object.entries(selectedItems.items));
 
     return (
         <div>
@@ -124,30 +125,31 @@ export default function RightTab() {
                 <h2>Picked entries</h2>
             </div>
             <ul class={css["r-tab-scroll-wrap"]}>
-                <For each={selectedItems.items}>
-                    {(item) => (
+                <For each={Object.keys(selectedItems.items)}>
+                  {key => (
                         <li
-                            id={item.entryId}
+                            id={key}
                             onPointerMove={handlePointerMove}
                             onPointerDown={(event) =>
-                                handlePointerDown(event, item)
+                                handlePointerDown(event, selectedItems.items[key])
                             }
-                            onPointerUp={handlePointerUp}
-                            onPointerCancel={handlePointerUp}
-                            onPointerLeave={handlePointerUp}
+                            onPointerUp={(event)=>handlePointerUp(event,selectedItems.items[key])}
+                            onPointerCancel={(event)=>handlePointerUp(event,selectedItems.items[key])}
+                            onPointerLeave={(event)=>handlePointerUp(event,selectedItems.items[key])}
                             class={[
                                 css["item"],
                                 {
-                                    [css["top"]]: hoverdOver[item.entryId] === "top",
+                                    [css["top"]]: hoverdOver[key] === ChangeOrderPositions.ABOVE,
                                     [css["bottom"]]:
-                                        hoverdOver[item.entryId] === "bottom",
+                                        hoverdOver[key] === ChangeOrderPositions.BELOW,
                                 },
                             ]}
-                            style={{ order: item.order }}
+                            style={{ order: selectedItems.items[key].order }}
                         >
-                            {item.entryId}
+                            {key}
                         </li>
-                    )}
+                    )
+                  }
                 </For>
             </ul>
         </div>
