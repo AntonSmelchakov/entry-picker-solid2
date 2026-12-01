@@ -4,12 +4,14 @@ import { paths, Router } from "./router";
 import "normalize.css";
 import "./App.css";
 import { SelectedItemsProvider } from "./contexts/SelectedItems";
+import { ErrorsProvider } from "./contexts/Errors";
+import Footer from "./components/footer/footer";
 
 export default function App() {
     return (
         <Router>
             {(props) => (
-                <>
+              <ErrorsProvider>
                     <Title>Entry Picker</Title>
                     <header>
                         <h1>Pick an ENTRY!</h1>
@@ -19,10 +21,8 @@ export default function App() {
                             {props.children}
                         </Loading>
                     </main>
-                    <footer>
-                        <h1>Pick an ENTRY!</h1>
-                    </footer>
-                </>
+<Footer/>
+              </ErrorsProvider>
             )}
         </Router>
     );

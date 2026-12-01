@@ -117,12 +117,23 @@ export default function RightTab() {
           })
     }
 
-    const selected = createMemo(() => Object.entries(selectedItems.items));
+    async function handleFilter(filterVal: string){
+      selectedItems.setFilter(filterVal);
+      // selectedItems.setQuerySettings(draft => {
+      //     draft.offset = 0;
+      //   });
+      // selectedItems.setNoElementsLeft(false);
+    }
 
     return (
         <div>
             <div>
                 <h2>Picked entries</h2>
+                <input
+                    type="text"
+                    placeholder="фильтр по id"
+                    onInput={(element) => handleFilter(element.target.value)}
+                />
             </div>
             <ul class={css["r-tab-scroll-wrap"]}>
                 <For each={Object.keys(selectedItems.items)}>

@@ -15,22 +15,7 @@ import { Show } from "solid-js";
 import { useContext } from "solid-js";
 import { SelectedItemsContext } from "../../contexts/SelectedItems";
 import { untrack } from "solid-js";
-
-function onScrollFactory(handler: (e: Event) => void) {
-    return (element: HTMLElement) => {
-        element.addEventListener("scroll", handler, { passive: true });
-        element.addEventListener("wheel", handler, { passive: true });
-        element.addEventListener("touchmove", handler, { passive: true });
-        document.addEventListener("keydown", handler, { passive: true });
-
-        return () => {
-            element.removeEventListener("scroll", handler);
-            element.removeEventListener("wheel", handler);
-            element.removeEventListener("touchmove", handler);
-            document.removeEventListener("keydown", handler);
-        };
-    };
-}
+import { onScrollFactory } from "../list/List";
 
 export default function LeftTab() {
     const selectedItems = useContext(SelectedItemsContext);
@@ -84,12 +69,6 @@ export default function LeftTab() {
 
     async function lTabScrollHandler(event: Event | KeyboardEvent) {
         if (!isScrollMarkVisible() || dataLoading) return;
-        if (
-            event.type === "keydown" &&
-            event instanceof KeyboardEvent &&
-            event.key !== "ArrowDown"
-        )
-            return;
         dataLoading = true;
         await getNewPageOfData();
         dataLoading = false;
@@ -123,8 +102,8 @@ export default function LeftTab() {
     });
 
 
-    const [errorText, setErrorText] = createSignal("");
     const [addedItems, setAddedItems] = createStore<DataShape[]>([]);
+    const [errorText, setErrorText] = createSignal("");
     const [newEntryId, setNewEntryId] = createSignal("");
     const addNewEntry = async () => {
         if (!newEntryId()) return;
