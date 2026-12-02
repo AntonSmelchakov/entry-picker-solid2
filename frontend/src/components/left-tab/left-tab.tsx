@@ -9,189 +9,108 @@ import {
 } from "solid-js";
 import connector from "../../data/connector";
 import css from "./left-tab.module.css";
-import type { DataShape, QueryOptions} from "@entry-picker/shared";
-import {ResponseStatus } from "@entry-picker/shared";
+import type { DataShape, QueryOptions } from "@entry-picker/shared";
+import { ResponseStatus } from "@entry-picker/shared";
 import { Show } from "solid-js";
 import { useContext } from "solid-js";
 import { SelectedItemsContext } from "../../contexts/SelectedItems";
 import { untrack } from "solid-js";
-import { onScrollFactory } from "../list/List";
+import List, { onScrollFactory } from "../list/List";
+import { Component } from "solid-js";
+import { ErrorsContext } from "../../contexts/Errors";
 
 export default function LeftTab() {
     const selectedItems = useContext(SelectedItemsContext);
+    const error = useContext(ErrorsContext);
 
-    const [filter, setFilter] = createSignal("");
     const [querySettings, setQuerySettings] = createStore<QueryOptions>({
         offset: 0,
         amount: 20,
+        filter: "",
     });
 
-    const [lEntries, setLEntries] = createStore<DataShape[]>(async ()=>{
-      const response = await connector.getData({
-        offset: 0,
-        amount:querySettings.amount,
-        filter: filter(),
-      });
+    const [lEntries, setLEntries] = createStore<DataShape[]>(async () => {
+        const response = await connector.getData({
+            offset: 0,
+            amount: querySettings.amount,
+            filter: querySettings.filter,
+        });
 
-      return response.entries;
-    },[]);
+        return response.entries;
+    }, []);
 
-    let lTabContainer!: HTMLUListElement;
-    let lTabScrollMark!: HTMLDivElement;
-    const [isScrollMarkVisible, setScrollMark] = createSignal(true);
+    const addedItems: string[] = [];
 
-    let dataLoading = false;
+    async function handleEntryPress(entry: DataShape) {
+        if (!selectedItems.items[entry.id]) selectedItems.add(entry);
+        else selectedItems.remove(entry.id);
+    }
 
-    const [noElementsLeft, setNoElementsLeft] = createSignal(false);
+    const highligntedEntries = createProjection<Record<string, boolean>>(
+        (draft) => {
+            for (const key of Object.keys(draft)) delete draft[key];
+            for (const item of Object.keys(selectedItems.items))
+                draft[item] = true;
+        },
+        {},
+    );
+
+    const addNewEntry = async (id: string) => {
+        const response = await connector.addData({id: id});
+        if (response.status === ResponseStatus.ERROR) {
+            error.setError(response.message);
+            return;
+        }
+        const entries = response.entries;
+        if (!entries) {
+            error.setError("В ответе отсутствуют записи");
+            return;
+        }
+        setLEntries((draft) => {
+            draft.push(...entries);
+        });
+        for (const item of entries){
+        addedItems.push(item.id);
+        }
+    };
 
     async function getNewPageOfData() {
         setQuerySettings((draft) => {
             draft.offset += draft.amount;
         });
         const newEntries = await connector.getData({
-          offset: querySettings.offset + querySettings.amount,
-          amount: querySettings.amount,
-          filter: filter(),
+            offset: querySettings.offset + querySettings.amount,
+            amount: querySettings.amount,
+            filter: querySettings.filter,
         });
-        if (newEntries.message === ResponseStatus.ERROR) return;
-        const entries = newEntries.entries;
+        if (newEntries.status === ResponseStatus.ERROR) {
+            error.setError(newEntries.message);
+            return;
+        }
+        const entries = newEntries.entries.filter(item => !addedItems.includes(item.id));
         if (!entries) return;
-
-        const addedIds = new Set(addedItems.map((item) => item.id));
-        const filteredEntries = entries.filter(
-            (item) => !addedIds.has(item.id),
-        );
-        setLEntries((draft) => {
-            draft.push(...filteredEntries);
-        });
-        if (filteredEntries.length === 0) setNoElementsLeft(true);
-    }
-
-    async function lTabScrollHandler(event: Event | KeyboardEvent) {
-        if (!isScrollMarkVisible() || dataLoading) return;
-        dataLoading = true;
-        await getNewPageOfData();
-        dataLoading = false;
-    }
-
-    async function handleEntryPress(entry: DataShape) {
-        if (!selectedItems.items[entry.id])
-            selectedItems.add(entry);
-        else
-          selectedItems.remove(entry.id);
-    }
-
-    async function handleFilter(filterVal: string){
-      setFilter(filterVal);
-      setQuerySettings(draft => {
-          draft.offset = 0;
-        });
-      setNoElementsLeft(false);
-    }
-
-    onSettled(() => {
-        const lTabScrollObserver = new IntersectionObserver(
-            ([mark]) => {
-                setScrollMark(mark.isIntersecting);
-            },
-            { threshold: 0.1, root: lTabContainer },
-        );
-
-        lTabScrollObserver.observe(lTabScrollMark);
-        return () => lTabScrollObserver.disconnect();
-    });
-
-
-    const [addedItems, setAddedItems] = createStore<DataShape[]>([]);
-    const [errorText, setErrorText] = createSignal("");
-    const [newEntryId, setNewEntryId] = createSignal("");
-    const addNewEntry = async () => {
-        if (!newEntryId()) return;
-        const response = await connector.addData({ id: newEntryId() });
-        if (response.status === ResponseStatus.ERROR) {
-            setErrorText(response.message);
-            return;
-        }
-        const entries = response.entries;
-        if (!entries) {
-            setErrorText("В ответе отсутствуют записи");
-            return;
-        }
-        setAddedItems((draft) => {
-            draft.push(...entries);
-        });
         setLEntries((draft) => {
             draft.push(...entries);
         });
-    };
+        return entries;
+    }
 
-    const highligntedEntries = createProjection<Record<string, boolean>>(
-        (draft) => {
-            for (const key of Object.keys(draft)) delete draft[key];
-            for (const item of Object.keys(selectedItems.items)) draft[item] = true;
-        },
-        {},
+    const EntryRow: Component<{ item: DataShape }> = (props) => (
+        <span>{props.item.id}</span>
     );
 
     return (
-        <div>
-            <div>
-                <h2>Entries list</h2>
-                <input
-                    type="text"
-                    placeholder="фильтр по id"
-                    onInput={(element) => handleFilter(element.target.value)}
-                />
-                <button command="show-modal" commandfor="new-entry">
-                    Добавить новую запись
-                </button>
-                <dialog id="new-entry" class={css["new-entry-dialog"]}>
-                    <input
-                        type="text"
-                        placeholder="введите произвольное id нового элемента"
-                        onInput={(element) =>
-                            setNewEntryId(element.target.value)
-                        }
-                    />
-                    <Show when={errorText()}>{errorText()}</Show>
-                    <button onClick={() => addNewEntry()}>
-                        Добавить запись
-                    </button>
-                    <button command="close" commandfor="new-entry">
-                        Закрыть
-                    </button>
-                </dialog>
-            </div>
-            <ul
-                tabindex="0"
-                autofocus
-                class={css["l-tab-scroll-wrap"]}
-                ref={[
-                    (el) => (lTabContainer = el),
-                    onScrollFactory(lTabScrollHandler),
-                ]}
-            >
-                <For each={lEntries}>
-                    {(entry) => (
-                        <li
-                            class={{
-                                [css["selected"]]: highligntedEntries[entry.id],
-                            }}
-                            onClick={() => handleEntryPress(entry)}
-                        >
-                            {entry.id}
-                        </li>
-                    )}
-                </For>
-                <div ref={lTabScrollMark}>
-                    <Show
-                        when={noElementsLeft()}
-                        fallback={<>Прокручивай что бы загрузить ещё!</>}
-                    >
-                        Похоже Записи закончились :(
-                    </Show>
-                </div>
-            </ul>
-        </div>
+        <List<DataShape>
+            list={{ name: "Записи", item: EntryRow }}
+            items={{
+                get: lEntries,
+                getNewPage: getNewPageOfData,
+                add: addNewEntry,
+                onClick: (entry) => handleEntryPress(entry),
+                isHighlighted: (item) => highligntedEntries[item.id] === true,
+                getKey: (item) => item.id,
+            }}
+            querySettings={{set: setQuerySettings }}
+        />
     );
 }

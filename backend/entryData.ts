@@ -24,16 +24,21 @@ export default class EntryData {
     }
 
     public async getData(offset: number, limit: number, filter: string) {
-        const filtered =
-            filter ?
-                this.data.values().filter((item) => item.id.includes(filter))
-            :   this.data.values();
-        const newEntries = [...filtered].slice(offset, offset + limit);
+        const result = [];
+        let index = 0;
+        for (const [key, item] of this.data) {
+            let isSkip = false;
+            if (filter && !item.id.includes(filter)) isSkip = true;
+            if (index < offset || index >= offset + limit) isSkip = true;
+            index += 1;
+            if (isSkip) continue;
+            result.push(item);
+        }
 
         return {
             status: ResponseStatus.SUCCES,
             message: ResponseMessage.GET_DATA_OK,
-            entries: newEntries,
+            entries: result,
         };
     }
 

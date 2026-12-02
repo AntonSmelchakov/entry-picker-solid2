@@ -1,5 +1,9 @@
 .l-tab-scroll-wrap{
     overflow-y: auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
 }
 
 .new-entry-dialog:open{
@@ -10,4 +14,31 @@
 
 .selected{
     background: green;
+}
+
+.item{
+    cursor: pointer;
+    border: 1px solid black;
+    flex: 0 0 5%;
+    height: 5%;
+}
+
+.dragged{
+    position: absolute;
+    pointer-events: none;
+    width: 100%;
+}
+
+.placeholder-item{
+    position: absolute;
+    inset: 0 0 auto auto;
+    z-index: 10;
+}
+
+.top{
+    margin-top: 5%;
+}
+
+.bottom{
+    margin-bottom: 5%;
 }

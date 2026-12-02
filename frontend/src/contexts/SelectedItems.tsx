@@ -36,6 +36,30 @@ function selectedItems() {
         return items;
     }, {});
 
+    async function getNewPageOfData() {
+        setQuerySettings((draft) => {
+            draft.offset += draft.amount;
+        });
+        const newEntries = await connector.getSelectedData({
+            offset: querySettings.offset + querySettings.amount,
+            amount: querySettings.amount,
+            filter: querySettings.filter,
+        });
+        if (newEntries.status === ResponseStatus.ERROR) {
+            errors.setError(newEntries.message);
+            return;
+        }
+        const entries = newEntries.entries;
+        if (!entries) return;
+        setItems((draft) => {
+          for (const item of entries){
+            draft[item.entryId] = item;
+
+          }
+        });
+        return entries;
+    }
+
     const add = action(async function* (entry: DataShape) {
         const attempt = await connector.addSelectedData(entry);
         yield;
@@ -70,7 +94,7 @@ function selectedItems() {
         else errors.setError(attempt.message);
     })
 
-    return { items, add, remove, changeOrder , setQuerySettings };
+    return { items, add, remove, changeOrder , setQuerySettings, getNewPageOfData };
 }
 
 export const SelectedItemsContext = createContext<SelectedItemsValue>();

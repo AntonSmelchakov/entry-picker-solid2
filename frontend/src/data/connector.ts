@@ -32,7 +32,9 @@ export default class connector {
         validationShema: ZodObject,
     ): Promise<T> {
         let responseData: any;
-        const request = new Request(`http://localhost:3005${endpoint}`, {
+        let host = "http://localhost:3005";
+        host = "";
+        const request = new Request(`${host}${endpoint}`, {
             method: method,
             body: JSON.stringify(body),
             headers: {
