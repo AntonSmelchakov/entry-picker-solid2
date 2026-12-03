@@ -24,7 +24,7 @@ app.use(express.json());
 
 app.post(EndPoints.LIST_GET, async (req: Request, res: Response) => {
     const queueId = EndPoints.LIST_GET;
-    if (queue.has(queueId)) return;
+    // if (queue.has(queueId)) return;
     queue.set(queueId, { req, res });
 });
 
@@ -36,7 +36,7 @@ app.post(EndPoints.LIST_ADD, async (req: Request, res: Response) => {
 
 app.post(EndPoints.SELECTED_GET, async (req: Request, res: Response) => {
     const queueId = EndPoints.SELECTED_GET;
-    if (queue.has(queueId)) return;
+    // if (queue.has(queueId)) return;
     queue.set(queueId, { req, res });
 });
 

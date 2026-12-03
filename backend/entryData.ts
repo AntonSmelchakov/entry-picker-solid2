@@ -14,7 +14,7 @@ export default class EntryData {
 
     constructor() {
         this.data = new Map();
-        for (let i = 0; i < 100; i++) {
+        for (let i = 0; i < 100000; i++) {
             const id = `element-${i}`;
             this.data.set(id, {
                 id: id,
@@ -27,12 +27,10 @@ export default class EntryData {
         const result = [];
         let index = 0;
         for (const [key, item] of this.data) {
-            let isSkip = false;
-            if (filter && !item.id.includes(filter)) isSkip = true;
-            if (index < offset || index >= offset + limit) isSkip = true;
+            // if (this.selectedData.has(key)) isSkip = true;
+            if (filter && !item.id.includes(filter)) continue;
+            if (!(index < offset || index >= offset + limit)) result.push(item);
             index += 1;
-            if (isSkip) continue;
-            result.push(item);
         }
 
         return {
